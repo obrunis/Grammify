@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grammify · Revisão</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202721;background:#f6f7f3;--green:#185843;--line:#dfe4dd}
+body{margin:0}
+header,nav,.row,.foot,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:20px 5%;border-bottom:1px solid var(--line);background:white}
+.logo{display:grid;place-items:center;width:36px;height:36px;background:var(--green);color:#deffac;border-radius:12px;font:italic bold 29px Georgia}
+strong{font-size:22px;letter-spacing:-.8px}
+small,.muted,.foot{color:#5b685f;font-size:13px}
+main{width:min(1120px,92%);margin:5vh auto}
+h1{font:normal clamp(32px,4vw,46px) Georgia;letter-spacing:-1.6px;margin:0 0 8px}
+p{margin:0;line-height:1.6}
+.push{margin-left:auto}
+button,select{font:inherit;color:inherit;background:white;border:1px solid var(--line);padding:10px 15px;border-radius:10px;cursor:pointer;font-weight:500}
+button:hover:not(:disabled),select:hover{border-color:var(--green)}
+button:disabled{opacity:.48;cursor:default}
+.primary{background:var(--green);color:white;padding:12px 22px}
+.primary:hover:not(:disabled){background:#103e30}
+nav{margin:30px 0 16px}
+.tools{background:#e8ece6;gap:3px;padding:4px;border-radius:12px}
+.tools button{border:none;background:transparent;font-size:14px}
+.tools [aria-pressed=true]{background:white;color:var(--green);box-shadow:0 1px 4px #132a1614}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+article{background:white;border:1px solid var(--line);border-radius:18px;min-width:0;display:flex;flex-direction:column;box-shadow:0 3px 10px #19342204}
+.row,.foot{padding:15px 22px;min-height:66px}
+.row{border-bottom:1px solid #edf0eb;font-weight:600}
+.foot{border-top:1px solid #edf0eb}
+.foot button,.row button{font-size:13px;padding:7px 11px}
+textarea,#output{padding:24px;width:100%;height:clamp(220px,34vh,480px);resize:none;border:0;background:transparent;color:inherit;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.75 Georgia,serif}
+textarea:focus{outline:2px solid #76aa93;outline-offset:-3px}
+ins,del{border-radius:4px;padding:2px 0}
+ins{background:#d9f4d9;color:#154b31;text-decoration:none}
+del{background:#ffebe7;color:#9e493f}
+label{font-weight:400;font-size:13px;display:flex;align-items:center;gap:5px}
+input{accent-color:var(--green)}
+#status{margin-top:15px;color:var(--green);min-height:25px}
+#output:empty:before{content:"Sua revisão aparecerá aqui.";color:#717c73}
+@media(max-width:740px){.grid{grid-template-columns:1fr}nav{gap:8px}.tools button{padding:9px}main{margin:24px auto}.row,.foot{padding:12px}textarea,#output{padding:16px;height:210px}}
+</style>
+<header><span class="logo">g</span><strong>Grammify</strong><small>2.0 β</small>
+<select class="push" id="engine" aria-label="Motor de revisão"><option value="local">Revisão local</option><option value="ai" disabled>Gemini · desktop</option></select></header>
+<main>
+<h1>Revise seu texto</h1>
+<p class="muted" id="hint">Regras básicas de português. O texto fica neste dispositivo.</p>
+<nav><span class="muted">Tom</span><div class="tools" aria-label="Tom da revisão">
+<button aria-pressed="true">Original</button><button aria-pressed="false">Profissional</button><button aria-pressed="false">Direto</button></div>
+<button class="push primary" id="review">Revisar texto ↗</button></nav>
+<div class="grid">
+<article><div class="row">Original<button class="push" id="example">Usar exemplo</button></div>
+<textarea id="source" aria-label="Texto original" maxlength="6000" placeholder="Digite ou cole seu texto aqui…" spellcheck="true"></textarea>
+<div class="foot"><span id="count"></span><button class="push" id="undo" disabled>Desfazer</button></div></article>
+<article><div class="row">Sugestão<label class="push"><input type="checkbox" id="compare" checked>Mostrar alterações</label></div>
+<div id="output" tabindex="0" aria-label="Revisão"></div>
+<div class="foot"><span id="changes"></span><button class="push" id="copy" disabled>Copiar</button><button id="apply" disabled>Aplicar</button></div></article>
+</div>
+<p id="status" role="status"></p>
+<p class="muted">Verde indica adições e vermelho riscado indica remoções. Use Ctrl ou ⌘ + Enter para revisar.</p>
+</main>
+<script>
+function localReview(text,tone){
+  const rules=[
+    [/(?<![\p{L}\p{N}_])voce(?![\p{L}\p{N}_])/giu,'você'],[/(?<![\p{L}\p{N}_])voces(?![\p{L}\p{N}_])/giu,'vocês'],[/(?<![\p{L}\p{N}_])tambem(?![\p{L}\p{N}_])/giu,'também'],
+    [/(?<![\p{L}\p{N}_])nao(?![\p{L}\p{N}_])/giu,'não'],[/(?<![\p{L}\p{N}_])amanha(?![\p{L}\p{N}_])/giu,'amanhã'],[/(?<![\p{L}\p{N}_])reuniao(?![\p{L}\p{N}_])/giu,'reunião'],
+    [/(?<![\p{L}\p{N}_])porfavor(?![\p{L}\p{N}_])/giu,'por favor'],
+    [/(?<![\p{L}\p{N}_])com certeza absoluta(?![\p{L}\p{N}_])/giu,'com certeza'],[/(?<![\p{L}\p{N}_])concerteza(?![\p{L}\p{N}_])/giu,'com certeza']
+  ];
+  if(tone==='Profissional') rules.push([/(?<![\p{L}\p{N}_])oi pessoal(?![\p{L}\p{N}_])/giu,'olá, equipe'],[/(?<![\p{L}\p{N}_])pra(?![\p{L}\p{N}_])/giu,'para'],[/(?<![\p{L}\p{N}_])me manda(?![\p{L}\p{N}_])/giu,'poderia me enviar']);
+  if(tone==='Direto') rules.push([/(?<![\p{L}\p{N}_])gostaria de pedir que envie(?![\p{L}\p{N}_])/giu,'envie'],[/(?<![\p{L}\p{N}_])nesse momento(?![\p{L}\p{N}_])/giu,'agora'],[/(?<![\p{L}\p{N}_])me manda(?![\p{L}\p{N}_])/giu,'envie']);
+  for(const [pattern,to] of rules) text=text.replace(pattern,m=>m===m.toUpperCase()?to.toUpperCase():m[0]===m[0].toUpperCase()?to[0].toUpperCase()+to.slice(1):to);
+  return text.replace(/([^\s]) +([,!?])/g,'$1$2').replace(/(\S) {2,}(?=\S)/g,'$1 ');
+}
+// Longest common subsequence of words and punctuation, bounded for large pastes.
+function diff(a,b){
+  const tokens=s=>s.match(/[\p{L}\p{M}\p{N}_]+|\s+|./gu)||[];
+  const x=tokens(a),y=tokens(b),m=x.length,n=y.length;
+  if(a===b)return [['span',a]];
+  if(m*n>1500000)return [['del',a],['ins',b]];
+  const d=Array.from({length:m+1},()=>new Uint16Array(n+1));
+  for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)
+    d[i][j]=x[i]===y[j]?1+d[i+1][j+1]:Math.max(d[i+1][j],d[i][j+1]);
+  let i=0,j=0,parts=[];
+  function add(tag,t){
+    const last=parts[parts.length-1];
+    if(last&&last[0]===tag)last[1]+=t;
+    else parts.push([tag,t]);
+  }
+  while(i<m||j<n){
+    if(i<m&&j<n&&x[i]===y[j]){add('span',x[i++]);j++}
+    else if(j===n||(i<m&&d[i+1][j]>=d[i][j+1]))add('del',x[i++]);
+    else add('ins',y[j++]);
+  }
+  return parts;
+}
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const source=$('source'),engine=$('engine'),output=$('output');
+const sample='Oi pessoal!\n\nMe manda o relatório da reuniao de amanha, porfavor? Tambem preciso dos dados pra preparar a apresentação.';
+let tone='Original',result='',previous=null,version=0;
+const statusText=t=>$('status').textContent=t;
+function reset(){
+  version++;
+  result='';
+  output.replaceChildren();
+  $('count').textContent=source.value.length+' / 6.000 caracteres';
+  $('changes').textContent='';
+  $('copy').disabled=$('apply').disabled=true;
+  $('undo').disabled=previous===null;
+  $('review').disabled=!source.value.trim();
+  $('review').textContent='Revisar texto ↗';
+  statusText('');
+}
+function render(){
+  output.replaceChildren();
+  if(!result)return;
+  if(!$('compare').checked)output.textContent=result;
+  else for(const [tag,t] of diff(source.value,result)){
+    const node=document.createElement(tag);
+    node.textContent=t;
+    output.append(node);
+  }
+  $('changes').textContent=source.value===result?'Sem alterações':'Texto revisado';
+  $('copy').disabled=false;
+  $('apply').disabled=source.value===result||result.length>6000;
+}
+async function review(){
+  if($('review').disabled)return;
+  reset();
+  const id=version;
+  $('review').disabled=true;
+  $('review').textContent='Revisando…';
+  let timer;
+  try{
+    const data=engine.value==='local'?{text:localReview(source.value,tone)}:
+      await Promise.race([window.pywebview.api.review(source.value,tone),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve({error:'Tempo esgotado. Tente novamente.'}),45000)})]);
+    if(id!==version)return;
+    if(data.error)return statusText(data.error);
+    result=data.text;
+    render();
+    if(result.length>6000){$('apply').disabled=true;statusText('A sugestão excede o limite do editor. Use Copiar.')}
+  }catch{if(id===version)statusText('Falha na revisão. Seu texto continua disponível.')}
+  finally{clearTimeout(timer);if(id===version){$('review').disabled=false;$('review').textContent='Revisar texto ↗'}}
+}
+source.oninput=reset;
+source.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();review()}};
+$('review').onclick=review;
+$('compare').onchange=render;
+for(const button of document.querySelectorAll('.tools button'))button.onclick=()=>{
+  document.querySelector('.tools [aria-pressed=true]').setAttribute('aria-pressed','false');
+  button.setAttribute('aria-pressed','true');
+  tone=button.textContent;
+  reset();
+  if(engine.value==='local')review();
+};
+function replaceSource(text){previous=source.value;source.value=text;reset()}
+$('apply').onclick=()=>{replaceSource(result);statusText('Sugestão aplicada. Você pode desfazer a alteração.')};
+$('undo').onclick=()=>{source.value=previous;previous=null;reset()};
+$('example').onclick=()=>{replaceSource(sample);if(engine.value==='local')review()};
+$('copy').onclick=async()=>{
+  const id=version,text=result;
+  try{await navigator.clipboard.writeText(text)}
+  catch{
+    const box=document.createElement('textarea');
+    box.value=text;document.body.append(box);box.select();
+    try{if(!document.execCommand('copy'))throw Error()}
+    catch{statusText('Desative as marcações e copie o texto manualmente.');return}
+    finally{box.remove()}
+  }
+  if(id===version)statusText('Sugestão copiada.');
+};
+window.addEventListener('pywebviewready',()=>{engine.options[1].disabled=false});
+engine.onchange=()=>{
+  reset();
+  $('hint').textContent=engine.value==='ai'?'Ao revisar, você envia o texto ao Google Gemini.':'Regras básicas de português. O texto fica neste dispositivo.';
+};
+source.value=sample;
+reset();review();
+</script>
+</html>
