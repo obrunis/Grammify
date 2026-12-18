@@ -1,46 +1,30 @@
-# 🪄 Grammify
+# Grammify 2.0
 
-**Grammify** é um assistente de escrita desktop moderno e minimalista. Ele utiliza a potência da Inteligência Artificial do Google (Gemini 1.5 Flash) para oferecer correções gramaticais precisas e resumos inteligentes de textos diretamente no seu computador.
+Revise textos em português e compare cada sugestão com o original antes de aplicá-la.
 
----
+**[Baixar o editor local para abrir no navegador](https://github.com/obrunis/Grammify/raw/refs/heads/main/preview/Grammify.html)**
 
-## 🚀 Funcionalidades
+Salve o arquivo `Grammify.html` e abra-o no navegador. Se o link exibir o código, use **Salvar como** ou o botão de download [na página do arquivo](preview/Grammify.html). O editor funciona offline, sem instalação, conta ou chave de API.
 
-* **Corretor Inteligente**: Corrige erros ortográficos, gramaticais e de pontuação mantendo o sentido original.
-* **Resumidor Automático**: Sintetiza textos longos em parágrafos curtos e objetivos.
-* **Interface Moderna**: Desenvolvida com `CustomTkinter` para um visual Dark Mode elegante.
-* **Processamento em Segundo Plano**: A interface não trava enquanto a IA processa sua solicitação.
+## Experimente em um minuto
 
----
+1. Abra o exemplo e escolha **Profissional**. Compare “Me manda” com “Poderia me enviar”.
+2. Alterne entre **Original**, **Profissional** e **Direto**. Para revisar seu próprio texto, use **Revisar texto** ou Ctrl/⌘ + Enter.
+3. Confira as remoções em vermelho riscado e as adições em verde. Desmarque **Mostrar alterações** para ler a sugestão limpa.
+4. **Copiar** leva apenas a sugestão para a área de transferência. **Aplicar** substitui o original. **Desfazer** recupera a versão anterior à última aplicação ou inserção do exemplo.
 
-## 🛠️ Tecnologias Utilizadas
+O modo local usa regras simples de substituição em português brasileiro. Não interpreta contexto e pode alterar nomes ou termos técnicos. O limite é de 6.000 caracteres e não há histórico persistente. Salve o que quiser manter antes de fechar a aba.
 
-* **Python 3.12+**
-* **Google GenAI API**: Modelo `gemini-1.5-flash`.
-* **CustomTkinter**: Para a interface gráfica (GUI).
-* **Python-dotenv**: Para gerenciamento seguro de chaves de API.
+## Versões desktop
 
----
+- **[Grammify 2.0 com Gemini](preview/README.md)** é experimental. O modo Gemini envia o texto ao Google quando você solicita uma revisão. A integração ainda precisa de validação com uma chave real.
+- **[Editor clássico](main.py)** mantém as funções anteriores de correção e resumo. Para executá-lo, use Python 3.12 em um ambiente virtual separado, instale as dependências abaixo e configure `GEMINI_API_KEY` em um arquivo `.env` na raiz do repositório. Nunca publique sua chave.
 
-## 📦 Como Instalar e Rodar
-1. **Clone o repositório:**
-   ```bash
-   git clone (https://github.com/obrunis/Grammify.git)
-   cd Grammify
+```sh
+python -m pip install -r requirements.txt python-dotenv
+python main.py
+```
 
-2. **Instale as dependências:**
-   ```bash
-   pip install -r requirements.txt
+## Licença
 
-3. **Configure sua API Key:**
--Crie um arquivo .env na raiz do projeto.
--Adicione sua chave do Google AI Studio:
-   ```bash
-   GEMINI_API_KEY=SUA_CHAVE_AQUI
-
-4. **Execute o aplicativo:**
-   ```bash
-   python main.py
-
-## ⚖️ Licença
-Este projeto está sob a licença MIT. Veja o arquivo LICENSE para mais detalhes.   
+[MIT](LICENSE)
